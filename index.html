@@ -10,7 +10,7 @@
 <style>
 :root{--bg:#0b1020;--card:#141a30;--line:#262e4d;--ac:#22c1a1;--tx:#eef1fb;--mu:#98a2c7}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tajawal,sans-serif;line-height:1.6}
+html,body{overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tajawal,sans-serif;line-height:1.6}
 header{padding:18px 16px 6px;text-align:center}
 h1{margin:0;font-size:26px;font-weight:900}h1 span{color:var(--ac)}
 header p{margin:4px 0 0;color:var(--mu);font-size:14px}
@@ -27,7 +27,8 @@ button{cursor:pointer;background:var(--ac);color:#04221c;font-weight:700;border:
 button.sec{background:#222a48;color:var(--tx);border:1px solid var(--line)}
 button:disabled{opacity:.5;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-@media(max-width:820px){.grid{grid-template-columns:1fr}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}label{min-width:100px}}
+.card,main{min-width:0;max-width:100%}.stage video{max-width:100%;height:auto}
 .stage{position:relative;background:#000;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
 .stage video{max-width:100%;max-height:60vh;display:block}
 .stage canvas{position:absolute;pointer-events:none}
@@ -38,7 +39,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .seg{border:1px solid var(--line);border-radius:12px;padding:8px;background:#0e1429}
 .seg.act{border-color:var(--ac)}
 .seg .t{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
-.seg .t input{width:82px;padding:5px;text-align:center;direction:ltr}
+.seg .t input{width:100px;font-size:13px;padding:5px 2px;text-align:center;direction:ltr}
 .seg textarea{width:100%;min-height:44px;resize:vertical;direction:rtl}
 .seg .t button{padding:5px 9px;font-size:13px}
 .hide{display:none!important}
