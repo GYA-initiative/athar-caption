@@ -37,33 +37,88 @@ async function decodeAudio(f) {
   return ch;
 }
 function setMsg(t) { $('msg').textContent = t; }
-$('go').onclick = async () => {
-  if (busy || !file) return; busy = true; $('go').disabled = true; $('pb').style.width = '2%';
-  try {
-    const t0 = performance.now(); const el = () => Math.round((performance.now() - t0) / 1000);
-    const tmr = setInterval(() => { if (!window.__stage) setMsg(`بيتم تجهيز الصوت من الفيديو (${(file.size / 1048576).toFixed(0)}MB)... ${el()} ث`); }, 500);
-    window.__stage = 0; setMsg('بيتم تجهيز الصوت من الفيديو...');
-    let audio;
-    try { audio = await Promise.race([decodeAudio(file), new Promise((_, r) => setTimeout(() => r(new Error('تجهيز الصوت أخد وقت طويل. جرب فيديو أصغر أو Chrome')), 180000))]); } finally { window.__stage = 1; }
-    window.__tmr = tmr; window.__t0 = t0; window.__dur = audio.length / 16000;
+const CLOUD = 'https://athar-caption-ai.mnmohamed-546-a65.workers.dev/';
+function splitWindows(audio, sec) {
+  const sr = 16000, n = audio.length, out = []; let start = 0;
+  while (n - start > sec * sr * 1.25) {
+    const target = start + sec * sr, lo = target - 3 * sr, hi = Math.min(n - sr, target + 3 * sr);
+    let best = target, bestE = Infinity;
+    for (let p = lo; p < hi; p += 800) { let e = 0; for (let k = 0; k < 800; k += 8) { const x = audio[p + k] || 0; e += x * x; } if (e < bestE) { bestE = e; best = p; } }
+    out.push([start, best]); start = best;
+  }
+  out.push([start, n]); return out;
+}
+function toWav(f32) {
+  const buf = new ArrayBuffer(44 + f32.length * 2), dv = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + f32.length * 2, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, f32.length * 2, true);
+  for (let i = 0; i < f32.length; i++) { const s = Math.max(-1, Math.min(1, f32[i])); dv.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return buf;
+}
+function addPart(chunks, off) {
+  const part = fromChunks(chunks.map((c) => ({ text: c.text, timestamp: [c.timestamp[0] + off, (c.timestamp[1] == null ? c.timestamp[0] + 3 : c.timestamp[1]) + off] })));
+  segs = segs.concat(part).sort((x, y) => x.s - y.s);
+  for (let i = 0; i < segs.length - 1; i++) if (segs[i].e > segs[i + 1].s) segs[i].e = segs[i + 1].s;
+  if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') renderList();
+  draw(); setExportEnabled();
+}
+async function runCloud(audio, wins, lang) {
+  let done = 0, next = 0, fails = 0;
+  const worker = async () => {
+    while (next < wins.length) {
+      const k = next++, [a, b] = wins[k]; let ok = false;
+      for (let t = 0; t < 3 && !ok; t++) {
+        try {
+          const r = await fetch(CLOUD + '?lang=' + (lang === 'arabic' ? 'ar' : lang === 'auto' ? 'auto' : lang.slice(0, 2)), { method: 'POST', body: toWav(audio.subarray(a, b)) });
+          if (!r.ok) throw new Error('http ' + r.status);
+          const j = await r.json(); if (j.error) throw new Error(j.error);
+          addPart((j.segments || []).filter((s) => s.text).map((s) => ({ text: s.text, timestamp: [s.start, s.end] })), a / 16000); ok = true;
+        } catch (e) { if (t === 2) fails++; else await new Promise((r) => setTimeout(r, 800 * (t + 1))); }
+      }
+      done++; $('pb').style.width = (30 + done / wins.length * 68) + '%'; setMsg(`بيكتب الكلام... ${done}/${wins.length} (الكابشن بيظهر وانت مستني)`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (fails === wins.length) throw new Error('cloud-failed');
+  if (fails) setMsg(`تنبيه: ${fails} جزء ما اتكتبش، ضيفه من المحرر.`);
+}
+function runLocal(audio, wins, lang) {
+  return new Promise((resolve, reject) => {
     if (!worker) worker = new Worker('worker.js', { type: 'module' });
     const dev = ($('dev').value !== 'cpu' && navigator.gpu) ? 'webgpu' : 'wasm';
-    await new Promise((resolve, reject) => {
-      worker.onmessage = (e) => {
-        const m = e.data;
-        if (m.type === 'status') setMsg(m.text);
-        else if (m.type === 'device') window.__dev = m.device;
-        else if (m.type === 'dl') { $('pb').style.width = (m.total ? Math.max(2, m.loaded / m.total * 40) : 5) + '%'; setMsg(`تحميل النموذج ${(m.loaded / 1048576).toFixed(0)} / ${(m.total / 1048576).toFixed(0)} MB`); }
-        else if (m.type === 'prog') { $('pb').style.width = (40 + m.value * 58) + '%'; setMsg('بيكتب الكلام... ' + Math.round(m.value * 100) + '%'); }
-        else if (m.type === 'done') { segs = fromChunks(m.chunks); resolve(); }
-        else if (m.type === 'error') reject(new Error(m.message));
-      };
-      worker.onerror = (e) => reject(new Error(e.message || 'worker error'));
-      worker.postMessage({ type: 'run', audio, model: $('model').value, device: dev, lang: $('lang').value }, [audio.buffer]);
-    });
-    clearInterval(window.__tmr); const secs = Math.round((performance.now() - window.__t0) / 1000); window.__secs = secs; $('pb').style.width = '100%'; setMsg(`تم في ${secs} ثانية (${segs.length} كابشن، ${window.__dev === 'webgpu' ? 'كارت الشاشة' : 'المعالج'}). راجعهم وعدّل أي كلمة.`);
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'status') setMsg(m.text);
+      else if (m.type === 'device') window.__dev = m.device;
+      else if (m.type === 'dl') { $('pb').style.width = (30 + (m.total ? m.loaded / m.total * 25 : 3)) + '%'; setMsg(`تحميل النموذج ${(m.loaded / 1048576).toFixed(0)} / ${(m.total / 1048576).toFixed(0)} MB`); }
+      else if (m.type === 'part') { addPart(m.chunks, m.offset); $('pb').style.width = (55 + m.done / m.total * 43) + '%'; setMsg(`بيكتب الكلام... ${m.done}/${m.total}`); }
+      else if (m.type === 'done') resolve();
+      else if (m.type === 'error') reject(new Error(m.message));
+    };
+    worker.onerror = (e) => reject(new Error(e.message || 'worker error'));
+    const copy = new Float32Array(audio);
+    worker.postMessage({ type: 'run', audio: copy, wins, model: $('model').value, device: dev, lang }, [copy.buffer]);
+  });
+}
+$('go').onclick = async () => {
+  if (busy || !file) return; busy = true; $('go').disabled = true; $('pb').style.width = '3%'; segs = []; renderList();
+  const t0 = performance.now(); window.__t0 = t0;
+  const tmr = setInterval(() => { if (!window.__stage) setMsg(`بيتم تجهيز الصوت من الفيديو (${(file.size / 1048576).toFixed(0)}MB)... ${Math.round((performance.now() - t0) / 1000)} ث`); }, 500);
+  window.__stage = 0; window.__tmr = tmr; setMsg('بيتم تجهيز الصوت من الفيديو...');
+  try {
+    let audio;
+    try { audio = await Promise.race([decodeAudio(file), new Promise((_, r) => setTimeout(() => r(new Error('تجهيز الصوت أخد وقت طويل. جرب فيديو أصغر أو Chrome')), 180000))]); } finally { window.__stage = 1; }
+    $('pb').style.width = '30%';
+    const lang = $('lang').value; let mode = $('mode').value;
+    if (mode === 'cloud') {
+      try { await runCloud(audio, splitWindows(audio, 50), lang); window.__dev = 'cloud'; }
+      catch (e) { if (e.message !== 'cloud-failed') throw e; setMsg('السيرفر السريع مش متاح دلوقتي، بشغل على جهازك...'); segs = []; mode = 'local'; }
+    }
+    if (mode === 'local') await runLocal(audio, splitWindows(audio, 28), lang);
+    clearInterval(tmr); const secs = Math.round((performance.now() - t0) / 1000); window.__secs = secs; $('pb').style.width = '100%';
     renderList(); draw(); setExportEnabled();
-  } catch (err) { clearInterval(window.__tmr); setMsg('حصل خطأ: ' + err.message + ' (جرب دقة أقل أو متصفح Chrome)'); $('pb').style.width = '0'; }
+    setMsg(`تم في ${secs} ثانية (${segs.length} كابشن، ${window.__dev === 'cloud' ? 'سيرفر سريع' : window.__dev === 'webgpu' ? 'كارت الشاشة' : 'المعالج'}). راجعهم وعدّل أي كلمة.`);
+  } catch (err) { clearInterval(tmr); setMsg('حصل خطأ: ' + err.message); $('pb').style.width = '0'; }
   busy = false; $('go').disabled = false;
 };
 
