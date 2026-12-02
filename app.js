@@ -40,14 +40,19 @@ function setMsg(t) { $('msg').textContent = t; }
 $('go').onclick = async () => {
   if (busy || !file) return; busy = true; $('go').disabled = true; $('pb').style.width = '2%';
   try {
-    setMsg('بيتم تجهيز الصوت...');
-    const audio = await decodeAudio(file);
+    const t0 = performance.now(); const el = () => Math.round((performance.now() - t0) / 1000);
+    const tmr = setInterval(() => { if (!window.__stage) setMsg(`بيتم تجهيز الصوت من الفيديو (${(file.size / 1048576).toFixed(0)}MB)... ${el()} ث`); }, 500);
+    window.__stage = 0; setMsg('بيتم تجهيز الصوت من الفيديو...');
+    let audio;
+    try { audio = await Promise.race([decodeAudio(file), new Promise((_, r) => setTimeout(() => r(new Error('تجهيز الصوت أخد وقت طويل. جرب فيديو أصغر أو Chrome')), 180000))]); } finally { window.__stage = 1; }
+    window.__tmr = tmr; window.__t0 = t0; window.__dur = audio.length / 16000;
     if (!worker) worker = new Worker('worker.js', { type: 'module' });
     const dev = ($('dev').value !== 'cpu' && navigator.gpu) ? 'webgpu' : 'wasm';
     await new Promise((resolve, reject) => {
       worker.onmessage = (e) => {
         const m = e.data;
         if (m.type === 'status') setMsg(m.text);
+        else if (m.type === 'device') window.__dev = m.device;
         else if (m.type === 'dl') { $('pb').style.width = (m.total ? Math.max(2, m.loaded / m.total * 40) : 5) + '%'; setMsg(`تحميل النموذج ${(m.loaded / 1048576).toFixed(0)} / ${(m.total / 1048576).toFixed(0)} MB`); }
         else if (m.type === 'prog') { $('pb').style.width = (40 + m.value * 58) + '%'; setMsg('بيكتب الكلام... ' + Math.round(m.value * 100) + '%'); }
         else if (m.type === 'done') { segs = fromChunks(m.chunks); resolve(); }
@@ -56,9 +61,9 @@ $('go').onclick = async () => {
       worker.onerror = (e) => reject(new Error(e.message || 'worker error'));
       worker.postMessage({ type: 'run', audio, model: $('model').value, device: dev, lang: $('lang').value }, [audio.buffer]);
     });
-    $('pb').style.width = '100%'; setMsg(`تم. ${segs.length} كابشن. راجعهم وعدّل أي كلمة.`);
+    clearInterval(window.__tmr); const secs = Math.round((performance.now() - window.__t0) / 1000); window.__secs = secs; $('pb').style.width = '100%'; setMsg(`تم في ${secs} ثانية (${segs.length} كابشن، ${window.__dev === 'webgpu' ? 'كارت الشاشة' : 'المعالج'}). راجعهم وعدّل أي كلمة.`);
     renderList(); draw(); setExportEnabled();
-  } catch (err) { setMsg('حصل خطأ: ' + err.message + ' (جرب دقة أقل أو متصفح Chrome)'); $('pb').style.width = '0'; }
+  } catch (err) { clearInterval(window.__tmr); setMsg('حصل خطأ: ' + err.message + ' (جرب دقة أقل أو متصفح Chrome)'); $('pb').style.width = '0'; }
   busy = false; $('go').disabled = false;
 };
 
