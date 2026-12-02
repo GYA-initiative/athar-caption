@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كابشن أثر | ترجمة تلقائية للفيديو بالعربي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&family=Almarai:wght@400;700;800&family=Changa:wght@400;700;800&family=El+Messiri:wght@400;700&family=Lalezar&family=Reem+Kufi:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700;900&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Readex+Pro:wght@400;700&family=Harmattan:wght@400;700&family=Mada:wght@400;700;900&family=Markazi+Text:wght@400;700&family=Rakkas&family=Scheherazade+New:wght@400;700&family=Lateef:wght@400;700&family=Katibeh&family=Jomhuria&family=Baloo+Bhaijaan+2:wght@400;700;800&family=Kufam:wght@400;700;900&family=Lemonada:wght@400;700&family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1020;--card:#141a30;--line:#262e4d;--ac:#22c1a1;--tx:#eef1fb;--mu:#98a2c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tajawal,sans-serif;line-height:1.6}
+header{padding:18px 16px 6px;text-align:center}
+h1{margin:0;font-size:26px;font-weight:900}h1 span{color:var(--ac)}
+header p{margin:4px 0 0;color:var(--mu);font-size:14px}
+main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{margin:0 0 10px;font-size:17px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:30px 10px;text-align:center;cursor:pointer;color:var(--mu)}
+.drop.on{border-color:var(--ac);color:var(--tx)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:4px;min-width:130px;flex:1}
+select,input,textarea,button{font-family:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:#0e1429;color:var(--tx);padding:9px 10px}
+input[type=color]{padding:2px;height:40px}input[type=range]{padding:0}
+button{cursor:pointer;background:var(--ac);color:#04221c;font-weight:700;border:0;padding:11px 16px}
+button.sec{background:#222a48;color:var(--tx);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+.stage video{max-width:100%;max-height:60vh;display:block}
+.stage canvas{position:absolute;pointer-events:none}
+.bar{height:10px;border-radius:6px;background:#0e1429;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.msg{font-size:14px;color:var(--mu);margin-top:6px;min-height:21px}
+#list{max-height:62vh;overflow:auto;display:grid;gap:8px}
+.seg{border:1px solid var(--line);border-radius:12px;padding:8px;background:#0e1429}
+.seg.act{border-color:var(--ac)}
+.seg .t{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.seg .t input{width:82px;padding:5px;text-align:center;direction:ltr}
+.seg textarea{width:100%;min-height:44px;resize:vertical;direction:rtl}
+.seg .t button{padding:5px 9px;font-size:13px}
+.hide{display:none!important}
+.note{font-size:13px;color:var(--mu)}
+.warn{color:#ffc857}
+footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>كابشن <span>أثر</span></h1>
+<p>ترجمة تلقائية للفيديو بالعربي وخطوط عربية. الفيديو بيفضل على جهازك ومبيترفعش لأي سيرفر.</p>
+</header>
+<main>
+<section class="card" id="s1">
+<h2>١) اختار الفيديو</h2>
+<div class="drop" id="drop">اضغط هنا أو اسحب الفيديو (mp4 / mov / webm)<input type="file" id="file" accept="video/*,audio/*" class="hide"></div>
+<div class="row" style="margin-top:10px">
+<label>لغة الكلام<select id="lang"><option value="arabic" selected>عربي (فصحى ولهجات)</option><option value="auto">اكتشاف تلقائي</option><option value="english">English</option><option value="french">Français</option><option value="turkish">Türkçe</option><option value="urdu">اردو</option></select></label>
+<label>الدقة<select id="model">
+<option value="onnx-community/whisper-small">عالية (Small) - متوازنة</option>
+<option value="onnx-community/whisper-large-v3-turbo">الأدق (Large v3 Turbo) - تحتاج كارت شاشة WebGPU وتحميل ~800MB</option>
+<option value="onnx-community/whisper-base">سريعة (Base) - أقل دقة</option>
+</select></label>
+<label>أقصى عدد كلمات في الكابشن<input type="number" id="maxw" value="5" min="1" max="14"></label>
+</div>
+<div class="row" style="margin-top:10px"><button id="go" disabled>ابدأ الكتابة التلقائية</button><button class="sec" id="srtin" disabled>استيراد ملف SRT جاهز</button><input type="file" id="srtfile" accept=".srt,.vtt" class="hide"></div>
+<div class="bar"><i id="pb"></i></div><div class="msg" id="msg"></div>
+<div class="note">أول مرة بيتحمل نموذج الذكاء الاصطناعي (مرة واحدة وبعدها بيتخزن). المدة بتختلف حسب جهازك. اتأكد من النص بعد ما يطلع وعدّل أي كلمة غلط.</div>
+</section>
+
+<section class="grid" id="s2">
+<div class="card">
+<h2>٢) المعاينة والستايل</h2>
+<div class="stage" id="stage"><video id="v" playsinline preload="auto"></video><canvas id="ov"></canvas></div>
+<div class="row" style="margin-top:8px"><button class="sec" id="play">▶ تشغيل</button><input type="range" id="seek" min="0" max="1000" value="0" style="flex:1"><span class="note" id="tm" style="direction:ltr">0:00</span></div>
+<div class="row" style="margin-top:10px">
+<label>الخط<select id="font"></select></label>
+<label>الحجم<input type="range" id="size" min="3" max="12" step="0.2" value="6.2"></label>
+<label>الموضع (من تحت)<input type="range" id="pos" min="3" max="90" value="14"></label>
+</div>
+<div class="row" style="margin-top:6px">
+<label>لون الكلام<input type="color" id="col" value="#ffffff"></label>
+<label>لون الحدود<input type="color" id="strk" value="#000000"></label>
+<label>سمك الحدود<input type="range" id="sw" min="0" max="20" value="8"></label>
+<label>خلفية<select id="bgm"><option value="none">بدون</option><option value="box">صندوق</option></select></label>
+<label>لون الخلفية<input type="color" id="bgc" value="#000000"></label>
+<label>شفافية الخلفية<input type="range" id="bga" min="0" max="100" value="55"></label>
+</div>
+<div class="row" style="margin-top:6px">
+<label>الخط عريض<select id="bold"><option value="700">عريض</option><option value="400">عادي</option><option value="900">عريض جداً</option></select></label>
+<label>إبراز الكلمة الحالية<select id="hl"><option value="0">بدون</option><option value="1">بلون مميز</option></select></label>
+<label>لون الإبراز<input type="color" id="hlc" value="#ffd23f"></label>
+</div>
+<div class="row" style="margin-top:12px">
+<button id="exp" disabled>تصدير فيديو بالكابشن</button>
+<button class="sec" id="srt" disabled>تحميل SRT</button>
+<button class="sec" id="vtt" disabled>تحميل VTT</button>
+</div>
+<div class="bar"><i id="eb"></i></div><div class="msg" id="emsg"></div>
+<div class="note warn">التصدير بيشتغل بسرعة الفيديو الطبيعية: سيب الصفحة مفتوحة وفي المقدمة لحد ما يخلص.</div>
+</div>
+<div class="card">
+<h2>٣) راجع وعدّل النص</h2>
+<div class="row" style="margin-bottom:8px"><button class="sec" id="add">+ إضافة كابشن</button><span class="note" id="cnt"></span></div>
+<div id="list"><div class="note">هيظهر النص هنا بعد الكتابة التلقائية.</div></div>
+</div>
+</section>
+</main>
+<footer>كابشن أثر · تشغيل محلي على جهازك بنموذج Whisper</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
