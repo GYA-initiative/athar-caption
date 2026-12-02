@@ -29,27 +29,26 @@ async function transcribe(d, device) {
   await load(d.model, device);
   post({ type: 'device', device });
   post({ type: 'status', text: 'بيكتب الكلام من الفيديو...' });
-  const total = Math.max(1, Math.ceil(d.audio.length / 16000 / 20));
-  let done = 0;
-  const opts = {
-    return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, task: 'transcribe',
-    chunk_callback: () => { done++; post({ type: 'prog', value: Math.min(0.98, done / total) }); },
-  };
-  if (d.lang && d.lang !== 'auto') opts.language = d.lang;
-  return await asr(d.audio, opts);
+  let n = 0;
+  for (const [a, b] of d.wins) {
+    const opts = { return_timestamps: true, task: 'transcribe' };
+    if (d.lang && d.lang !== 'auto') opts.language = d.lang;
+    const out = await asr(d.audio.subarray(a, b), opts);
+    n++;
+    post({ type: 'part', chunks: out.chunks || [{ text: out.text, timestamp: [0, (b - a) / 16000] }], offset: a / 16000, done: n, total: d.wins.length });
+  }
 }
 self.onmessage = async (e) => {
   const d = e.data;
   if (d.type !== 'run') return;
   try {
-    let out;
     post({ type: 'status', text: 'تحميل النموذج (أول مرة فقط، بعدها بيتخزن في المتصفح)...' });
-    try { out = await transcribe({ ...d, audio: d.audio }, d.device); }
+    try { await transcribe(d, d.device); }
     catch (err) {
-      if (d.device === 'webgpu') { post({ type: 'status', text: 'كارت الشاشة مش مدعوم عندك، بشغل على المعالج...' }); asr = null; out = await transcribe(d, 'wasm'); }
+      if (d.device === 'webgpu') { post({ type: 'status', text: 'كارت الشاشة مش مدعوم عندك، بشغل على المعالج...' }); asr = null; await transcribe(d, 'wasm'); }
       else throw err;
     }
-    post({ type: 'done', chunks: out.chunks || [{ text: out.text, timestamp: [0, d.audio.length / 16000] }] });
+    post({ type: 'done' });
   } catch (err) {
     post({ type: 'error', message: String(err && err.message || err) });
   }
