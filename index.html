@@ -58,6 +58,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
 <h2>١) اختار الفيديو</h2>
 <div class="drop" id="drop">اضغط هنا أو اسحب الفيديو (mp4 / mov / webm)<input type="file" id="file" accept="video/*,audio/*" class="hide"></div>
 <div class="row" style="margin-top:10px">
+<label>الطريقة<select id="mode"><option value="cloud" selected>سريعة جداً (سيرفر Cloudflare، الصوت بس بيتبعت)</option><option value="local">خاصة (على جهازك، أبطأ)</option></select></label>
 <label>لغة الكلام<select id="lang"><option value="arabic" selected>عربي (فصحى ولهجات)</option><option value="auto">اكتشاف تلقائي</option><option value="english">English</option><option value="french">Français</option><option value="turkish">Türkçe</option><option value="urdu">اردو</option></select></label>
 <label>الدقة<select id="model">
 <option value="onnx-community/whisper-small">متوازنة (Small) - الأفضل للعربي</option>
@@ -69,7 +70,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
 </div>
 <div class="row" style="margin-top:10px"><button id="go" disabled>ابدأ الكتابة التلقائية</button><button class="sec" id="srtin" disabled>استيراد ملف SRT جاهز</button><input type="file" id="srtfile" accept=".srt,.vtt" class="hide"></div>
 <div class="bar"><i id="pb"></i></div><div class="msg" id="msg"></div>
-<div class="note">أول مرة بيتحمل نموذج الذكاء الاصطناعي (مرة واحدة وبعدها بيتخزن). المدة بتختلف حسب جهازك. اتأكد من النص بعد ما يطلع وعدّل أي كلمة غلط.</div>
+<div class="note">الطريقة السريعة بتبعت صوت الفيديو بس (مش الصورة) لسيرفر Cloudflare مجاني، ومبيتخزنش. الطريقة الخاصة بتشتغل على جهازك وبتحمل نموذج مرة واحدة. اتأكد من النص بعد ما يطلع وعدّل أي كلمة غلط.</div>
 </section>
 
 <section class="grid" id="s2">
