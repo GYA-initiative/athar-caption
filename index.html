@@ -59,7 +59,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
 <div class="row" style="margin-top:10px">
 <label>لغة الكلام<select id="lang"><option value="arabic" selected>عربي (فصحى ولهجات)</option><option value="auto">اكتشاف تلقائي</option><option value="english">English</option><option value="french">Français</option><option value="turkish">Türkçe</option><option value="urdu">اردو</option></select></label>
 <label>الدقة<select id="model">
-<option value="onnx-community/whisper-small">عالية (Small) - متوازنة</option>
+<option value="onnx-community/whisper-small">متوازنة (Small) - الأفضل للعربي</option>
 <option value="onnx-community/whisper-large-v3-turbo">الأدق (Large v3 Turbo) - تحتاج كارت شاشة WebGPU وتحميل ~800MB</option>
 <option value="onnx-community/whisper-base">سريعة (Base) - أقل دقة</option>
 </select></label>
@@ -110,6 +110,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
 </section>
 </main>
 <footer>كابشن أثر · تشغيل محلي على جهازك بنموذج Whisper</footer>
+<script src="coi-serviceworker.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
