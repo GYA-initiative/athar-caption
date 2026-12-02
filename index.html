@@ -63,6 +63,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:14px}
 <option value="onnx-community/whisper-large-v3-turbo">الأدق (Large v3 Turbo) - تحتاج كارت شاشة WebGPU وتحميل ~800MB</option>
 <option value="onnx-community/whisper-base">سريعة (Base) - أقل دقة</option>
 </select></label>
+<label>التشغيل على<select id="dev"><option value="auto">تلقائي (الأسرع)</option><option value="cpu">المعالج (أبطأ لكن أضمن)</option></select></label>
 <label>أقصى عدد كلمات في الكابشن<input type="number" id="maxw" value="5" min="1" max="14"></label>
 </div>
 <div class="row" style="margin-top:10px"><button id="go" disabled>ابدأ الكتابة التلقائية</button><button class="sec" id="srtin" disabled>استيراد ملف SRT جاهز</button><input type="file" id="srtfile" accept=".srt,.vtt" class="hide"></div>
