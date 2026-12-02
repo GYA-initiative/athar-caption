@@ -160,7 +160,7 @@ $('font').value = 'Cairo';
 $('play').onclick = () => { if (v.paused) v.play(); else v.pause(); };
 v.onplay = () => $('play').textContent = '❚❚ إيقاف'; v.onpause = () => $('play').textContent = '▶ تشغيل';
 $('seek').oninput = () => { v.currentTime = v.duration * $('seek').value / 1000; draw(); };
-function tick() { if (v.duration) { $('seek').value = v.currentTime / v.duration * 1000; $('tm').textContent = fmt(v.currentTime).slice(3, 9) + ' / ' + fmt(v.duration).slice(3, 9); }
+function tick() { if (v.duration) { $('seek').value = v.currentTime / v.duration * 1000; $('tm').textContent = fmt(v.currentTime).slice(3, 8) + ' / ' + fmt(v.duration).slice(3, 8); }
   draw(); const i = segs.findIndex((x) => v.currentTime >= x.s && v.currentTime < x.e);
   if (i !== active) { active = i; document.querySelectorAll('.seg.act').forEach((e) => e.classList.remove('act')); const el = $('seg' + i); if (el) { el.classList.add('act'); if (!v.paused) el.scrollIntoView({ block: 'nearest' }); } }
   requestAnimationFrame(tick); }
@@ -175,7 +175,7 @@ $('exp').onclick = async () => {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(v); const dst = ac.createMediaStreamDestination(); src.connect(dst);
   const stream = cv.captureStream(30); dst.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d002a,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc3,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   const mt = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mt) { $('emsg').textContent = 'المتصفح مش بيدعم التصدير. استخدم Chrome أو Safari حديث.'; $('exp').disabled = false; return; }
   const rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: Math.min(16e6, Math.max(4e6, W * H * 6)) }); const parts = []; rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const done = new Promise((r) => rec.onstop = r);
