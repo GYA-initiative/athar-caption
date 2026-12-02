@@ -43,7 +43,7 @@ $('go').onclick = async () => {
     setMsg('بيتم تجهيز الصوت...');
     const audio = await decodeAudio(file);
     if (!worker) worker = new Worker('worker.js', { type: 'module' });
-    const dev = navigator.gpu ? 'webgpu' : 'wasm';
+    const dev = ($('dev').value !== 'cpu' && navigator.gpu) ? 'webgpu' : 'wasm';
     await new Promise((resolve, reject) => {
       worker.onmessage = (e) => {
         const m = e.data;
